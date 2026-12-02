@@ -47,7 +47,7 @@ main{flex:1;padding:16px 20px;width:100%;max-width:1400px;margin:0 auto}
 .grid .panel{margin:0}
 .inline{display:inline-flex;gap:8px;align-items:center;margin-bottom:14px;color:var(--dim)}
 #seismo{width:100%;height:100px;display:block;background:#0C1017;border-radius:6px}
-#map{height:560px;border-radius:6px;background:#0C1017}
+#mapEl{height:560px;border-radius:6px;background:#0C1017}
 .legend{font-size:12px;color:var(--dim);margin:10px 0 0}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 12px}
 .plain{list-style:none;margin:0 0 10px;padding:0}
@@ -56,6 +56,7 @@ main{flex:1;padding:16px 20px;width:100%;max-width:1400px;margin:0 auto}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--border)}
+th{color:var(--dim);font-weight:600}
 th button{background:none;border:0;padding:0;color:var(--dim);font-weight:600}
 th[aria-sort] button{color:var(--info)}
 td a{color:var(--text)}
@@ -101,7 +102,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   #menu.open{display:flex}
   .clock{display:none}
   .bar{grid-template-columns:100px 1fr 40px}
-  #map{height:420px}
+  #mapEl{height:420px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -110,7 +111,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
 <section id="login" aria-label="Sign in">
   <form id="authForm">
     <span class="brand"><span class="dot"></span>DISASTERLENS</span>
-    <div class="tabs"><button type="button" data-mode="in" class="on">Sign in</button><button type="button" data-mode="up">Create account</button></div>
+    <div class="tabs"><button type="button" data-mode="in" class="on" role="tab" aria-selected="true">Sign in</button><button type="button" data-mode="up" role="tab" aria-selected="false">Create account</button></div>
     <label>Username <input id="u" required minlength="3" maxlength="24" autocomplete="username"></label>
     <label>Password <input id="p" type="password" required minlength="8" autocomplete="current-password"></label>
     <label id="p2w" hidden>Confirm password <input id="p2" type="password" autocomplete="new-password"></label>
@@ -147,7 +148,10 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   <label>Min. magnitude <output id="magOut">0.0</output>
     <input id="mag" type="range" min="0" max="7" step="0.1" value="0">
   </label>
-  <label>Search place <input id="search" type="search" placeholder="Japan, Alaska…"></label>
+  <label>Search place or country
+    <input id="search" type="search" list="places" placeholder="Japan, California, Chile…" autocomplete="off">
+    <datalist id="places"></datalist>
+  </label>
   <label class="sw">Auto-refresh (60s)
     <button id="auto" class="switch" role="switch" aria-checked="true" aria-label="Auto-refresh"></button>
   </label>
@@ -178,7 +182,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   <section class="view" id="v-map" hidden>
     <div class="panel">
       <h2>Event map <small id="mapNote"></small></h2>
-      <div id="map" aria-label="Map of recent earthquakes"></div>
+      <div id="mapEl" aria-label="Map of recent earthquakes"></div>
       <div class="key">
         <p><i style="background:var(--info)"></i><b>Blue</b>: below M4.5. Minor, usually weak or not felt.</p>
         <p><i style="background:var(--warning)"></i><b>Yellow</b>: M4.5 to 5.9. Moderate, widely felt, can damage buildings near the epicenter.</p>
@@ -195,7 +199,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
         <thead><tr>
           <th data-sort="mag"><button>Mag</button></th>
           <th data-sort="place"><button>Location</button></th>
-          <th>Country / region</th>
+          <th data-sort="country"><button>Country / region</button></th>
           <th data-sort="depth"><button>Depth (km)</button></th>
           <th data-sort="time"><button>Time</button></th>
         </tr></thead>
@@ -229,7 +233,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
       <article class="panel"><h2>Flood</h2><p>Move to higher ground. Never walk or drive through floodwater: 15 cm (6 in) can knock you down and 30 cm (12 in) can float a car.</p></article>
       <article class="panel"><h2>Severe storm and tornado</h2><p>Go to the lowest interior room, away from windows. Cover your head and neck. Don't shelter under overpasses.</p></article>
       <article class="panel"><h2>Be prepared</h2><p>Keep water, food, a flashlight, a charged power bank, medications, and copies of key documents in one bag. Agree on a meeting place with family.</p></article>
-      <article class="panel"><h2>Data sources</h2><p>Earthquakes: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a>. Alerts: <a href="https://www.weather.gov/" target="_blank" rel="noopener">US National Weather Service</a>. Map: OpenStreetMap contributors and CARTO.</p></article>
+      <article class="panel"><h2>Data sources</h2><p>Earthquakes: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a>. Alerts: <a href="https://www.weather.gov/" target="_blank" rel="noopener">US National Weather Service</a>. Map tiles: Esri and OpenStreetMap contributors.</p></article>
     </div>
   </section>
 </main>
@@ -247,7 +251,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   var VIEWS = ["dashboard", "map", "quakes", "alerts", "stats", "safety"];
   var RANGES = ["all_hour", "all_day", "all_week", "all_month"];
   var RANK = { Extreme: 4, Severe: 3, Moderate: 2, Minor: 1 };
-  var S = { quakes: [], alerts: [], range: "all_day", minMag: 0, q: "", sortKey: "time", sortDir: "desc", sev: "all", auto: true, view: "dashboard", updated: 0 };
+  var S = { quakes: [], alerts: [], alertsLoaded: false, bg: false, range: "all_day", minMag: 0, q: "", sortKey: "time", sortDir: "desc", sev: "all", auto: true, view: "dashboard", updated: 0 };
   var E = { q: "", a: "" };
   var C = {};
 
@@ -255,6 +259,17 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+
+  /* ---------- Country lookup and search helpers ---------- */
+  var US = {};
+  "AL:Alabama,AK:Alaska,AZ:Arizona,AR:Arkansas,CA:California,CO:Colorado,CT:Connecticut,DE:Delaware,FL:Florida,GA:Georgia,HI:Hawaii,ID:Idaho,IL:Illinois,IN:Indiana,IA:Iowa,KS:Kansas,KY:Kentucky,LA:Louisiana,ME:Maine,MD:Maryland,MA:Massachusetts,MI:Michigan,MN:Minnesota,MS:Mississippi,MO:Missouri,MT:Montana,NE:Nebraska,NV:Nevada,NH:New Hampshire,NJ:New Jersey,NM:New Mexico,NY:New York,NC:North Carolina,ND:North Dakota,OH:Ohio,OK:Oklahoma,OR:Oregon,PA:Pennsylvania,RI:Rhode Island,SC:South Carolina,SD:South Dakota,TN:Tennessee,TX:Texas,UT:Utah,VT:Vermont,VA:Virginia,WA:Washington,WV:West Virginia,WI:Wisconsin,WY:Wyoming,DC:Washington D.C.,PR:Puerto Rico"
+    .split(",").forEach(function (s) { var k = s.split(":"); US[k[0]] = k[1]; });
+  var US_NAMES = {};
+  Object.keys(US).forEach(function (k) { US_NAMES[US[k]] = 1; });
+
+  function norm(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function ago(ts) {
@@ -273,7 +288,14 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   function country(p) {
     var r = (p || "").split(", ").pop().trim();
     if (!r) return "Unknown";
-    return /^[A-Z]{2}$/.test(r) ? "United States (" + r + ")" : r;
+    if (US[r]) return "United States (" + US[r] + ")";
+    if (US_NAMES[r]) return "United States (" + r + ")";
+    return r;
+  }
+  function hay(f) {
+    if (f._h) return f._h;
+    var p = f.properties.place || "", c = country(p);
+    return (f._h = norm(p + " " + c + (/^United States/.test(c) ? " usa us america" : "")));
   }
   function showQuake(id) {
     var f = S.quakes.filter(function (x) { return x.id === id; })[0];
@@ -321,36 +343,51 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
       })
       .finally(function () { clearTimeout(t); });
   }
+  function fillPlaces() {
+    var seen = {};
+    S.quakes.forEach(function (f) { seen[country(f.properties.place)] = 1; });
+    $("#places").innerHTML = Object.keys(seen).sort().map(function (c) { return '<option value="' + esc(c) + '">'; }).join("");
+  }
   function loadQuakes() {
     return get("q", "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/" + S.range + ".geojson")
       .then(function (d) {
         S.quakes = (d.features || []).filter(function (f) { return f.geometry && f.properties; })
           .sort(function (a, b) { return b.properties.time - a.properties.time; });
-        S.updated = Date.now(); E.q = ""; sync();
+        S.updated = Date.now(); E.q = "";
+        fillPlaces();
+        sync();
       })
       .catch(function (e) { if (e.superseded) return; E.q = "Earthquake data unavailable (" + e.message + ")."; sync(); });
   }
   function loadAlerts() {
-    return get("a", "https://api.weather.gov/alerts/active?status=actual&message_type=alert", { headers: { Accept: "application/geo+json" } })
+    return get("a", "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update", { headers: { Accept: "application/geo+json" } })
       .then(function (d) {
         S.alerts = (d.features || []).map(function (f) { return f.properties; }).sort(function (a, b) {
           return (RANK[b.severity] || 0) - (RANK[a.severity] || 0) || Date.parse(b.sent) - Date.parse(a.sent);
         });
-        E.a = ""; sync();
+        S.alertsLoaded = true; E.a = ""; sync();
       })
       .catch(function (e) { if (e.superseded) return; E.a = "Weather alerts unavailable (" + e.message + ")."; sync(); });
   }
   function refresh() { return Promise.all([loadQuakes(), loadAlerts()]); }
+  function autoRefresh() {
+    S.bg = true;
+    refresh().then(function () { S.bg = false; }, function () { S.bg = false; });
+  }
 
   /* ---------- Data ---------- */
   function list() {
-    var q = S.q.toLowerCase(), d = S.sortDir === "asc" ? 1 : -1, k = S.sortKey;
+    var toks = norm(S.q).split(/\s+/).filter(Boolean), d = S.sortDir === "asc" ? 1 : -1, k = S.sortKey;
     var l = S.quakes.filter(function (f) {
-      return (f.properties.mag || 0) >= S.minMag && (!q || (f.properties.place || "").toLowerCase().indexOf(q) > -1);
+      if ((f.properties.mag || 0) < S.minMag) return false;
+      var h = hay(f);
+      return toks.every(function (t) { return h.indexOf(t) > -1; });
     });
     var g = function (f) { return k === "mag" ? f.properties.mag || 0 : k === "depth" ? f.geometry.coordinates[2] || 0 : f.properties.time; };
     l.sort(function (a, b) {
-      return k === "place" ? d * (a.properties.place || "").localeCompare(b.properties.place || "") : d * (g(a) - g(b));
+      if (k === "place") return d * (a.properties.place || "").localeCompare(b.properties.place || "");
+      if (k === "country") return d * country(a.properties.place).localeCompare(country(b.properties.place));
+      return d * (g(a) - g(b));
     });
     return l;
   }
@@ -361,16 +398,44 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
     $("#statTotal").textContent = l.length;
     $("#statMax").textContent = m.length ? Math.max.apply(null, m).toFixed(1) : "–";
     $("#statAvg").textContent = m.length ? (m.reduce(function (a, b) { return a + b; }, 0) / m.length).toFixed(1) : "–";
-    $("#statAlerts").textContent = S.alerts.length || (E.a ? "–" : "0");
+    $("#statAlerts").textContent = !S.alertsLoaded ? "–" : S.alerts.length;
   }
+
+  /* Radar-style seismic trace: dim base line plus a bright sweep that loops */
+  var raf = 0, SWEEP_MS = 6000, TRAIL = 160;
+  var RM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   function seismo(l) {
     var a = l.slice().sort(function (x, y) { return x.properties.time - y.properties.time; }).slice(-120);
     var svg = $("#seismo");
     if (a.length < 2) { svg.innerHTML = ""; return; }
     var s = 1000 / (a.length - 1);
     var p = a.map(function (f, i) { return (i * s).toFixed(1) + "," + (95 - Math.min(8, f.properties.mag || 0) * 11).toFixed(1); }).join(" ");
-    svg.innerHTML = '<polyline points="' + p + '" fill="none" stroke="' + C.info + '" stroke-width="2" vector-effect="non-scaling-stroke"/>';
+    var line = 'points="' + p + '" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"';
+    svg.innerHTML =
+      '<defs><clipPath id="sweepClip"><rect id="sweepRect" x="0" y="0" width="0" height="100"/></clipPath></defs>' +
+      '<polyline ' + line + ' stroke="' + C.info + '" stroke-opacity="' + (RM ? 1 : 0.22) + '"/>' +
+      (RM ? "" :
+        '<polyline ' + line + ' stroke="' + C.info + '" clip-path="url(#sweepClip)" style="filter:drop-shadow(0 0 4px ' + C.info + ')"/>' +
+        '<line id="sweepLine" y1="0" y2="100" x1="0" x2="0" stroke="' + C.info + '" stroke-width="2" vector-effect="non-scaling-stroke" opacity="0"/>');
+    startSweep();
   }
+  function sweep(ts) {
+    if (S.view !== "dashboard" || document.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(sweep);
+    var r = document.getElementById("sweepRect"), ln = document.getElementById("sweepLine");
+    if (!r || !ln) return;
+    var x = (ts % SWEEP_MS) / SWEEP_MS * (1000 + TRAIL);
+    var head = Math.min(x, 1000), tail = Math.max(0, x - TRAIL);
+    r.setAttribute("x", tail);
+    r.setAttribute("width", Math.max(0, head - tail));
+    ln.setAttribute("x1", head); ln.setAttribute("x2", head);
+    ln.setAttribute("opacity", x <= 1000 ? 0.9 : 0);
+  }
+  function startSweep() {
+    if (RM || raf || !S.user || S.view !== "dashboard" || document.hidden) return;
+    raf = requestAnimationFrame(sweep);
+  }
+
   function latest(l) {
     var a = l.slice().sort(function (x, y) { return y.properties.time - x.properties.time; }).slice(0, 6);
     $("#latest").innerHTML = a.map(function (f) {
@@ -390,8 +455,10 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   var map, layer;
   function drawMap(l) {
     if (typeof L === "undefined") { $("#mapNote").textContent = "Map library failed to load. Check your connection."; return; }
+    /* Don't wipe an open popup during a background refresh */
+    if (S.bg && map && map._popup && map._popup.isOpen && map._popup.isOpen()) return;
     if (!map) {
-      map = L.map("map", { preferCanvas: true, worldCopyJump: true, minZoom: 2 }).setView([20, 0], 2);
+      map = L.map("mapEl", { preferCanvas: true, worldCopyJump: true, minZoom: 2 }).setView([20, 0], 2);
       var base = "https://server.arcgisonline.com/ArcGIS/rest/services/";
       var defs = [["Dark (Esri)", "Canvas/World_Dark_Gray_Base", 16], ["Street (Esri)", "World_Street_Map", 19], ["Satellite (Esri)", "World_Imagery", 18], ["Topographic (Esri)", "World_Topo_Map", 19]];
       var bases = {}, order = [], cur = 0, ok = 0, bad = 0;
@@ -454,7 +521,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
     var B = [["Below 2", 0], ["2 to 3", 0], ["3 to 4", 0], ["4 to 5", 0], ["5 to 6", 0], ["6 and above", 0]];
     var D = [["Shallow, under 70 km", 0], ["Mid, 70 to 300 km", 0], ["Deep, over 300 km", 0]], R = {};
     l.forEach(function (f) {
-      var m = f.properties.mag || 0, d = f.geometry.coordinates[2] || 0, r = (f.properties.place || "Unknown").split(", ").pop();
+      var m = f.properties.mag || 0, d = f.geometry.coordinates[2] || 0, r = country(f.properties.place);
       B[m < 2 ? 0 : Math.min(5, Math.floor(m) - 1)][1]++;
       D[d < 70 ? 0 : d <= 300 ? 1 : 2][1]++;
       R[r] = (R[r] || 0) + 1;
@@ -470,7 +537,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
     var v = S.view;
     if (v === "dashboard") {
       stats(l); seismo(l); latest(l);
-      $("#dashAlerts").innerHTML = alertHtml(S.alerts.slice(0, 4)) || '<p class="empty">' + (E.a ? "Alerts could not be loaded." : "No active alerts.") + "</p>";
+      $("#dashAlerts").innerHTML = alertHtml(S.alerts.slice(0, 4)) || '<p class="empty">' + (E.a ? "Alerts could not be loaded." : S.alertsLoaded ? "No active alerts." : "Loading alerts…") + "</p>";
     } else if (v === "map") drawMap(l);
     else if (v === "quakes") table(l);
     else if (v === "alerts") alerts();
@@ -502,10 +569,16 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
 
   /* ---------- Export ---------- */
   function exportCsv() {
-    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    var rows = [["time", "magnitude", "place", "depth_km", "lat", "lon", "url"].join(",")].concat(list().map(function (f) {
+    /* Formula-injection guard applies to text columns only, so negative numbers stay numeric */
+    var q = function (v, isText) {
+      v = String(v == null ? "" : v);
+      if (isText && /^[=+\-@\t\r]/.test(v)) v = "'" + v;
+      return '"' + v.replace(/"/g, '""') + '"';
+    };
+    var rows = [["time", "magnitude", "place", "country", "depth_km", "lat", "lon", "url"].join(",")].concat(list().map(function (f) {
       var p = f.properties, c = f.geometry.coordinates;
-      return [new Date(p.time).toISOString(), p.mag, p.place, c[2], c[1], c[0], p.url].map(q).join(",");
+      return [q(new Date(p.time).toISOString(), false), q(p.mag, false), q(p.place, true), q(country(p.place), true),
+        q(c[2], false), q(c[1], false), q(c[0], false), q(p.url, true)].join(",");
     }));
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
@@ -515,7 +588,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
 
   /* ---------- Timers ---------- */
   var timer;
-  function setTimer() { clearInterval(timer); if (S.user && S.auto && !document.hidden) timer = setInterval(refresh, 60000); }
+  function setTimer() { clearInterval(timer); if (S.user && S.auto && !document.hidden) timer = setInterval(autoRefresh, 60000); }
   function clock() {
     var d = new Date(), o = -d.getTimezoneOffset(), a = Math.abs(o);
     $("#clock").textContent = d.toLocaleTimeString([], { hour12: false }) + " UTC" + (o < 0 ? "-" : "+") + pad(Math.floor(a / 60)) + ":" + pad(a % 60);
@@ -534,7 +607,12 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   setSwitch();
   $("#range").addEventListener("change", function (e) { S.range = e.target.value; save(); loadQuakes(); });
   $("#mag").addEventListener("input", function (e) { S.minMag = parseFloat(e.target.value); $("#magOut").textContent = S.minMag.toFixed(1); save(); renderView(); });
-  $("#search").addEventListener("input", function (e) { S.q = e.target.value.trim(); renderView(); });
+  var searchT;
+  $("#search").addEventListener("input", function (e) {
+    var v = e.target.value.trim();
+    clearTimeout(searchT);
+    searchT = setTimeout(function () { S.q = v; renderView(); }, 150);
+  });
   $("#sev").addEventListener("change", function (e) { S.sev = e.target.value; renderView(); });
   $("#refresh").addEventListener("click", refresh);
   $("#export").addEventListener("click", exportCsv);
@@ -547,7 +625,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
     th.addEventListener("click", function () {
       var k = th.dataset.sort;
       if (S.sortKey === k) S.sortDir = S.sortDir === "asc" ? "desc" : "asc";
-      else { S.sortKey = k; S.sortDir = k === "place" ? "asc" : "desc"; }
+      else { S.sortKey = k; S.sortDir = (k === "place" || k === "country") ? "asc" : "desc"; }
       renderView();
     });
   });
@@ -558,6 +636,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   window.addEventListener("hashchange", route);
   document.addEventListener("visibilitychange", function () {
     setTimer();
+    startSweep();
     if (S.user && !document.hidden && S.auto && Date.now() - S.updated > 60000) refresh();
   });
 
@@ -587,7 +666,10 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
   function authErr(t) { $("#authErr").textContent = t || ""; $("#authErr").hidden = !t; }
   function setMode(m) {
     mode = m; authErr("");
-    $$(".tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === m); });
+    $$(".tabs button").forEach(function (b) {
+      var on = b.dataset.mode === m;
+      b.classList.toggle("on", on); b.setAttribute("aria-selected", on);
+    });
     $("#p2w").hidden = m !== "up"; $("#p2").required = m === "up";
     $("#p").autocomplete = m === "up" ? "new-password" : "current-password";
     $("#authBtn").textContent = m === "up" ? "Create account" : "Sign in";
@@ -601,7 +683,7 @@ body.auth .nav,body.auth .toolbar,body.auth #msg,body.auth main,body.auth footer
     try { sessionStorage.removeItem("dl_session"); localStorage.removeItem("dl_session"); } catch (e) {}
     S.user = null; clearInterval(timer);
     Object.keys(ctl).forEach(function (k) { ctl[k].superseded = true; ctl[k].abort(); });
-    S.quakes = []; S.alerts = []; S.updated = 0; E.q = ""; E.a = "";
+    S.quakes = []; S.alerts = []; S.alertsLoaded = false; S.updated = 0; E.q = ""; E.a = "";
     $("#authForm").reset(); setMode(Object.keys(users()).length ? "in" : "up");
     document.body.classList.add("auth"); $("#login").hidden = false; $("#u").focus();
   }
